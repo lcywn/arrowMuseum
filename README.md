@@ -23,8 +23,7 @@ ORDER BY cohort_group;
 ```
 
 
-```
-sql
+```sql
 WITH trend_3groups AS (
     SELECT 
         program_name,
@@ -57,8 +56,7 @@ ORDER BY program_name, week_code;
 
 
 1-3
-```
-sql
+```sql
 SELECT 
     program_name,
     COUNT(week_code) AS aired_weeks,
