@@ -228,8 +228,79 @@ ORDER BY program_category, views_man_per_rating DESC;
 # 3단계
 # 3-1
 ```sql
+WITH weekly_with_wow AS (
+    SELECT 
+        program_name,
+        week_code,
+        ROUND(rating_household, 2) AS rating,
+        ROUND(viewer_posts / NULLIF(rating_household, 0), 0) AS posts_per_rating,
+        ROUND((viewer_video_views / 10000) / NULLIF(rating_household, 0), 1) AS views_man_per_rating,
+        ROUND((viewer_posts - LAG(viewer_posts) OVER (PARTITION BY program_name ORDER BY week_code)) 
+              / NULLIF(LAG(viewer_posts) OVER (PARTITION BY program_name ORDER BY week_code), 0) * 100, 1) AS posts_wow_pct,
+        ROUND((viewer_video_views - LAG(viewer_video_views) OVER (PARTITION BY program_name ORDER BY week_code)) 
+              / NULLIF(LAG(viewer_video_views) OVER (PARTITION BY program_name ORDER BY week_code), 0) * 100, 1) AS views_wow_pct
+    FROM `catholic-513905.tvNracoi.weekly_metrics`
+    WHERE channel = 'tvN'
+      AND rating_household >= 0.5
+      AND program_name NOT IN (
+          -- 드라마 제외 (44주차 신작 2개 추가)
+          '우주를 줄게', '친애하는 X', '파친코 시즌2', '100일의 거짓말', '나의 유죄인간',
+          -- 교양·강연 및 회차고정 스핀오프 제외
+          '벌거벗은 세계사', '잡학자들', '김창옥쇼4', '십오야 골든벨'
+      )
+)
+SELECT 
+    program_name,
+    week_code,
+    rating,
+    posts_per_rating,
+    views_man_per_rating,
+    posts_wow_pct,
+    views_wow_pct,
+    CASE 
+        WHEN rating >= 2.0 THEN '✅ 안정권 (TV 시청률 자체 방어)'
+        WHEN rating < 2.0 AND (posts_per_rating >= 205 OR views_man_per_rating >= 80.0) THEN '🛡️ 버즈 방어 생존권 (디지털 화제성으로 저시청률 상쇄)'
+        WHEN rating < 2.0 AND views_man_per_rating <= 43.0 AND posts_per_rating < 205 THEN '🚨 위험 경보 (타사 부진종영 75% 구간 진입 - 긴급 개입 필요)'
+        ELSE '⚠️ 주의 관찰 (경계 구간 / 전주 대비 추이 모니터링)'
+    END AS early_warning_status
+FROM weekly_with_wow
+WHERE week_code = 202644
+ORDER BY rating ASC;
 
+```
 
+## 3-2
 
+```sql
+WITH uju_weekly AS (
+    SELECT 
+        program_name,
+        week_code,
+        ROW_NUMBER() OVER (ORDER BY week_code) AS ep,
+        ROUND(rating_household, 2) AS rating,
+        ROUND(viewer_posts / NULLIF(rating_household, 0), 0) AS posts_per_rating,
+        ROUND((viewer_video_views / 10000) / NULLIF(rating_household, 0), 1) AS views_man_per_rating
+    FROM `catholic-513905.tvNracoi.weekly_metrics`
+    WHERE channel = 'tvN'
+      AND program_name = '우주떡집'
+)
+SELECT 
+    program_name,
+    week_code,
+    ep,
+    rating,
+    posts_per_rating,
+    views_man_per_rating,
+    CASE 
+        WHEN rating >= 2.0 
+            THEN '✅ 안정권 (시청률 2.0% 이상 자체 방어)'
+        WHEN posts_per_rating >= 205 OR views_man_per_rating >= 80.0 
+            THEN '🛡️ 버즈 방어 (저시청률이나 디지털 화제성으로 생존 가능)'
+        WHEN views_man_per_rating <= 43.0 AND posts_per_rating < 205 
+            THEN '🚨 위험 경보 (버즈·시청률 동반 미달 - 긴급 개입 필요)'
+        ELSE '⚠️ 주의 경계 (지표 불균형 - 감성·여론 정밀 점검)'
+    END AS early_warning_status
+FROM uju_weekly
+ORDER BY week_code;
 ```
 
