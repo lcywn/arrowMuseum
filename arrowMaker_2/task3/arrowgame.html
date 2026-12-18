@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>화살 공방: 뚝딱뚝딱 만들기 - 전체 과정</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #17211e;
+      }
+
+      #stage-host,
+      .stage-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .stage-frame {
+        display: block;
+        border: 0;
+        background: #17211e;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity .55s ease;
+      }
+
+      .stage-frame.is-active { opacity: 1; pointer-events: auto; }
+      .stage-frame.is-leaving { opacity: 0; pointer-events: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stage-frame { transition-duration: .01ms; }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage-host"></main>
+    <script>
+      const stageHost = document.getElementById("stage-host");
+      const savedStage = history.state?.stage;
+      let activeFrame = createStageFrame(isValidStage(savedStage) ? savedStage : "intro");
+      activeFrame.classList.add("is-active");
+      let pendingFrame = null;
+      let pendingStage = null;
+      let moveCamera = false;
+      let cameraTimer = 0;
+
+      function showPendingStage() {
+        window.clearTimeout(cameraTimer);
+        cameraTimer = 0;
+        const previousFrame = activeFrame;
+        activeFrame = pendingFrame;
+        saveStage(pendingStage);
+        pendingFrame = null;
+        pendingStage = null;
+        moveCamera = false;
+        activeFrame.classList.add("is-active");
+        previousFrame.classList.remove("is-active");
+        previousFrame.classList.add("is-leaving");
+        window.setTimeout(() => previousFrame.remove(), 600);
+      }
+
+      function isValidStage(stage) {
+        return typeof stage === "string" && /^stage(?:[1-9]|1[0-3])$/.test(stage);
+      }
+
+      function createStageFrame(stage) {
+        const frame = document.createElement("iframe");
+        frame.className = "stage-frame";
+        if (stage === "intro") {
+          frame.title = "화살 공방: 뚝딱뚝딱 만들기 인트로";
+          frame.src = "intro.html";
+          return frame;
+        }
+        frame.title = `화살 공방: 뚝딱뚝딱 만들기 ${stage.slice(5)}단계`;
+        frame.src = stage === "stage1" ? "stage1-bamboo-game.html" : `${stage}.html`;
+        return frame;
+      }
+
+      function saveStage(stage) {
+        history.replaceState({ ...history.state, stage }, "");
+      }
+
+      window.addEventListener("message", (event) => {
+        const isLocalFileMessage = window.location.protocol === "file:" && event.origin === "null";
+        if (event.origin !== window.location.origin && !isLocalFileMessage) return;
+        const message = event.data;
+        if (!message || typeof message !== "object") return;
+
+        if (message.type === "stage-restart" && event.source === activeFrame.contentWindow) {
+          saveStage("intro");
+          window.location.reload();
+          return;
+        }
+
+        if (
+          message.type === "stage-navigation"
+          && isValidStage(message.stage)
+          && event.source === activeFrame.contentWindow
+          && !pendingFrame
+        ) {
+          pendingStage = message.stage;
+          moveCamera = message.moveCamera === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          pendingFrame = createStageFrame(pendingStage);
+          stageHost.appendChild(pendingFrame);
+          return;
+        }
+
+        if (
+          message.type === "stage-ready"
+          && message.stage === pendingStage
+          && pendingFrame
+          && event.source === pendingFrame.contentWindow
+        ) {
+          if (cameraTimer) return;
+          if (moveCamera && message.pose) {
+            cameraTimer = window.setTimeout(showPendingStage, 1600);
+            activeFrame.contentWindow.postMessage({
+              type: "stage-camera-move", stage: pendingStage, pose: message.pose
+            }, "*");
+          } else {
+            showPendingStage();
+          }
+          return;
+        }
+
+        if (message.type === "stage-camera-finished" && cameraTimer
+          && message.stage === pendingStage && event.source === activeFrame.contentWindow) {
+          showPendingStage();
+        }
+      });
+      stageHost.appendChild(activeFrame);
+    </script>
+  </body>
+</html>

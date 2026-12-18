@@ -1,0 +1,281 @@
+.stage-help {
+  position: fixed;
+  z-index: 12;
+  transform: translate(-50%, -100%);
+  padding: 8px 15px;
+  border: 1px solid #d7ad6c;
+  border-radius: 999px;
+  background: #19231e;
+  color: #f2ead8;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-help:is(:hover, :focus-visible) {
+  background: #354437;
+}
+
+.is-moving-to-next-stage #complete-screen {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.is-stage-help-running :is(
+  #interaction-guide, #straightening-guide, #sanding-guides, #rotation-hint,
+  #glue-guide, #action-guide, #positioning-guide, #drilling-guide, #nock-guide,
+  #click-guide, #drag-guide, #drag-guides
+) {
+  visibility: hidden;
+}
+
+.stage-controls {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 2;
+}
+
+.stage-controls .stage-picker-toggle {
+  cursor: pointer;
+  pointer-events: auto;
+  font-family: inherit;
+  text-align: left;
+}
+
+.stage-picker-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.stage-picker-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+
+.stage-controls .stage-picker-toggle b,
+.stage-picker a[aria-current="step"] b {
+  background: #9bd5a9;
+  color: #14251b;
+}
+
+.stage-picker-toggle:hover,
+.stage-picker-toggle:focus-visible,
+.stage-picker-toggle[aria-expanded="true"] {
+  border-color: #9bd5a9;
+}
+
+.stage-picker {
+  position: absolute;
+  top: calc(200% + 16px);
+  right: 0;
+  width: max(100%, 200px);
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 172px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line, #445047);
+  border-radius: 14px;
+  background: #15201b;
+  color: #e8dfcc;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+  pointer-events: auto;
+}
+
+.stage-picker[popover] {
+  position: fixed;
+  inset: auto;
+  top: var(--stage-picker-top);
+  max-height: calc(100dvh - var(--stage-picker-top) - 8px);
+  margin: 0;
+}
+
+.is-stage-picker-open #interface { z-index: 30; }
+
+.stage-picker a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.stage-picker a b {
+  display: grid;
+  flex: 0 0 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: #354239;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-picker a:hover,
+.stage-picker a:focus-visible {
+  background: #33443a;
+}
+
+.stage-picker a[aria-current="step"] {
+  background: #294434;
+  color: #dcf2e1;
+}
+
+.stage-restart {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(21, 29, 26, .64);
+  color: #e8dfcc;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+}
+
+.stage-restart:hover, .stage-restart:focus-visible {
+  border-color: rgba(215, 173, 108, .65);
+  background: rgba(35, 44, 37, .9);
+}
+
+.orientation-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 16, 13, .88);
+  pointer-events: auto;
+}
+
+.orientation-card {
+  width: min(360px, 100%);
+  padding: 32px 24px;
+  border: 1px solid rgba(215, 173, 108, .5);
+  border-radius: 18px;
+  background: #19231e;
+  color: #f2ead8;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .4);
+}
+
+.orientation-icon {
+  display: block;
+  color: #d7ad6c;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.orientation-card p {
+  margin: 18px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+@media (orientation: portrait) {
+  .orientation-notice { display: none; }
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  #interface .brand {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  #interface .brand-mark {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  #interface .brand-copy {
+    min-width: 0;
+    gap: 2px;
+  }
+
+  #interface .brand-copy small {
+    font-size: 7px;
+    letter-spacing: .12em;
+  }
+
+  #interface .brand-copy strong {
+    font-size: 11px;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    word-break: keep-all;
+  }
+
+  #interface .brand-subtitle { display: block; }
+
+  #interface .intro {
+    top: 82px;
+    left: 20px;
+    right: auto;
+    width: min(350px, calc(100vw - 40px));
+    max-width: none;
+  }
+
+  #interface .intro .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .2em;
+  }
+
+  #interface .intro .eyebrow::before {
+    flex: 0 0 24px;
+    height: 1px;
+    background: var(--gold);
+    content: "";
+  }
+
+  #interface .intro h1 {
+    margin: 0;
+    font-family: "Batang", "Nanum Myeongjo", "Malgun Gothic", serif;
+    font-size: clamp(25px, 7vw, 32px);
+    font-weight: 500;
+    letter-spacing: -.08em;
+    line-height: 1.25;
+    word-break: keep-all;
+  }
+
+  #interface .intro h1 br { display: none; }
+  #interface .intro h1 em { display: block; }
+
+  #interface .intro p:not(.eyebrow) {
+    min-height: 0;
+    margin: 8px 0 0;
+    font-size: 11px;
+    letter-spacing: -.025em;
+    line-height: 1.8;
+    word-break: keep-all;
+  }
+
+  #interface .intro .gesture-note {
+    gap: 11px;
+    margin-top: 8px;
+    font-size: 10px;
+    letter-spacing: .015em;
+  }
+}
